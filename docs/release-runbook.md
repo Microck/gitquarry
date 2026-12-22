@@ -70,6 +70,7 @@ git push origin vX.Y.Z
   - `x86_64-apple-darwin`
   - `aarch64-apple-darwin`
   - `x86_64-pc-windows-msvc`
+- builds the Linux targets with `scripts/build-linux-release.sh`, which fails if a binary needs glibc newer than 2.17
 - uploads both packaged archives and raw per-target binaries for wrapper installs
 - creates a source tarball for packaging workflows
 - generates `SHA256SUMS`
