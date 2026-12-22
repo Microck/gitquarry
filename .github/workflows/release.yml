@@ -118,6 +118,8 @@ jobs:
     name: Build release (${{ matrix.target }})
     needs: verify-release
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:

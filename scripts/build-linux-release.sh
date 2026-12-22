@@ -16,9 +16,18 @@ cd "$(dirname "$0")/.."
 
 # Zig supplies the C compiler, linker and glibc stubs for both architectures.
 # Linking with the host toolchain would tie the binary to the host's glibc.
+# These tools produce the shipped binary, so pip must match each wheel by hash
+# (x86_64 and aarch64 build hosts), not only by version.
 venv=target/zigbuild-venv
 python3 -m venv "$venv"
-"$venv/bin/pip" install --quiet cargo-zigbuild==0.25.1 ziglang==0.17.1
+"$venv/bin/pip" install --quiet --only-binary :all: --require-hashes -r /dev/stdin <<'REQUIREMENTS'
+cargo-zigbuild==0.25.1 \
+  --hash=sha256:629980ec64a07528b21e0493efe88780fe7faec40a473e25fcbfcff65261b76d \
+  --hash=sha256:1d6647f41e8557538f15504031eb1029ca61b7e6d892dcadb01bb03a15a3abd2
+ziglang==0.17.1 \
+  --hash=sha256:ea6cc5d87b033cf0aedfbc8f9549a908cae6c50ac31f1698188fa48a74524b54 \
+  --hash=sha256:b7c5f02fccd40f89b999ee16a1f5ddced56e6182370f8affe494bcf8a28cf07e
+REQUIREMENTS
 PATH="$PWD/$venv/bin:$PATH" cargo zigbuild --locked --release --target "${target}.${GLIBC_MIN}"
 
 binary="target/${target}/release/gitquarry"
