@@ -73,3 +73,27 @@ jobs:
 
       - name: Test
         run: cargo test --locked
+
+  linux-release-build:
+    name: Linux release build (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6.0.2
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@1.94.0
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Rust artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-bin: false
+
+      - name: Build and check the required glibc
+        run: scripts/build-linux-release.sh ${{ matrix.target }}

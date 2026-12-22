@@ -44,7 +44,7 @@ gitquarry auth login
 gitquarry search "rust cli"
 ```
 
-if you prefer native binaries over the npm wrapper, use the [GitHub Releases page](https://github.com/Microck/gitquarry/releases) or the Homebrew tap shown below.
+if you prefer native binaries over the npm wrapper, use the [GitHub Releases page](https://github.com/Microck/gitquarry/releases) or the Homebrew tap shown below. the Linux binaries need glibc 2.17 or newer.
 
 ### start here for AI agents
 
