@@ -6,6 +6,8 @@ The format is intentionally simple and does not depend on a release tool.
 
 ## Unreleased
 
+## [0.2.2]
+
 - Fix the Linux x86_64 and arm64 binaries failing to start with ``version `GLIBC_2.39' not found``. They now run on glibc 2.17 and newer.
 
 ## [0.2.1]
