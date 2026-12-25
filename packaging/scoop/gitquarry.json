@@ -1,12 +1,12 @@
 {
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Terminal CLI for public GitHub repository search with explicit discovery controls.",
   "homepage": "https://github.com/Microck/gitquarry",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/Microck/gitquarry/releases/download/v0.2.2/gitquarry-v0.2.2-x86_64-pc-windows-msvc.zip",
-      "hash": "eb77de9dde1417ef65dbddc60c0b9a808a90ec1ce18f8b0fad75159bebc7c931"
+      "url": "https://github.com/Microck/gitquarry/releases/download/v0.2.3/gitquarry-v0.2.3-x86_64-pc-windows-msvc.zip",
+      "hash": "52168169fcd01afafae0926b73b56a6bdaa57a54ebd75ec1206fc92bd9e7a10a"
     }
   },
   "bin": "gitquarry.exe",
