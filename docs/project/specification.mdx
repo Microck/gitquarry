@@ -530,9 +530,9 @@ gitquarry mcp
 - run a stdio JSON-RPC server for MCP clients
 - implement MCP `2026-07-28`
 - support `server/discover`, `tools/list`, and `tools/call`
-- require per-request protocol version and client capability metadata
+- require per-request protocol version and client capability metadata, except from clients that sent `initialize`
 - reject unsupported versions with JSON-RPC error `-32022`
-- do not implement the legacy `initialize` handshake
+- accept the legacy `initialize` handshake for `2024-11-05` to `2025-11-25`, and serve that client without per-request metadata until the process exits
 - expose search, inspect, tree, code, compare, and skill tools
 - return `resultType` and server identity metadata on successful results
 - return cache hints on discovery and tool-list results

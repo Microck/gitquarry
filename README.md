@@ -176,7 +176,7 @@ for a GitHub Enterprise host, gitquarry derives the env var name from the normal
 | `gitquarry compare` | compare explicit repositories side by side |
 | `gitquarry source` | fetch or locate source code through `opensrc` when explicitly requested |
 | `gitquarry recipe` | run checked-in TOML search recipes |
-| `gitquarry mcp` | run a stdio MCP server exposing repository search tools |
+| `gitquarry mcp` | run a stdio MCP server exposing repository search tools, for clients using MCP `2024-11-05` through `2026-07-28` |
 | `gitquarry agent` | print the embedded agent skill guide for choosing commands and output modes |
 | `gitquarry skills` | list and load embedded, version-matched agent skills |
 | `gitquarry auth` | save, inspect, and remove host-scoped personal access tokens |

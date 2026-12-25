@@ -560,43 +560,114 @@ fn mcp_lists_gitquarry_tools() {
     assert!(tools.iter().any(|tool| tool["name"] == "gitquarry_skill"));
 }
 
-#[test]
-fn mcp_rejects_legacy_initialize() {
-    let temp = TempDir::new().unwrap();
-    let mut command = local_command(&temp);
-    command
+/// Sends newline-delimited requests to `gitquarry mcp` and returns its responses in order.
+fn mcp_exchange(mut command: Command, requests: &[serde_json::Value]) -> Vec<serde_json::Value> {
+    let mut child = command
         .arg("mcp")
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped());
-    let mut child = command.spawn().unwrap();
-    {
-        let stdin = child.stdin.as_mut().unwrap();
-        writeln!(
-            stdin,
-            "{}",
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    for request in requests {
+        writeln!(stdin, "{request}").unwrap();
+    }
+    drop(stdin);
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect()
+}
+
+fn mcp_initialize(version: &str) -> serde_json::Value {
+    serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+            "protocolVersion": version,
+            "capabilities": {},
+            "clientInfo": {"name": "legacy-client", "version": "1.0.0"}
+        }
+    })
+}
+
+#[test]
+fn mcp_serves_legacy_clients_after_initialize() {
+    let temp = TempDir::new().unwrap();
+    let (host, stop_tx, request_count) = start_fixture_server();
+    let responses = mcp_exchange(
+        base_command(&temp, &host),
+        &[
+            mcp_initialize("2025-06-18"),
+            serde_json::json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            serde_json::json!({"jsonrpc": "2.0", "id": 2, "method": "ping"}),
+            serde_json::json!({"jsonrpc": "2.0", "id": 3, "method": "tools/list"}),
+            // Legacy clients may send `_meta` for other reasons, such as progress tokens.
             serde_json::json!({
                 "jsonrpc": "2.0",
-                "id": 1,
-                "method": "initialize",
+                "id": 4,
+                "method": "tools/call",
                 "params": {
-                    "protocolVersion": "2025-11-25",
-                    "capabilities": {},
-                    "clientInfo": {"name": "legacy-client", "version": "1.0.0"}
+                    "_meta": {"progressToken": 7},
+                    "name": "gitquarry_search",
+                    "arguments": {"query": "rust cli", "limit": 1}
                 }
-            })
-        )
-        .unwrap();
-    }
-    drop(child.stdin.take());
-    let output = child.wait_with_output().unwrap();
+            }),
+        ],
+    );
+    stop_tx.send(()).ok();
 
-    assert!(output.status.success());
-    let response: serde_json::Value =
-        serde_json::from_str(String::from_utf8(output.stdout).unwrap().trim()).unwrap();
-    assert_eq!(response["error"]["code"], -32022);
-    assert_eq!(response["error"]["data"]["requested"], "2025-11-25");
-    assert_eq!(response["error"]["data"]["supported"][0], "2026-07-28");
+    // The notification gets no response.
+    assert_eq!(responses.len(), 4);
+    assert_eq!(responses[0]["result"]["protocolVersion"], "2025-06-18");
+    assert_eq!(responses[0]["result"]["serverInfo"]["name"], "gitquarry");
+    assert_eq!(responses[1]["result"], serde_json::json!({}));
+    assert!(
+        !responses[2]["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(responses[3]["result"]["isError"], false);
+    assert_eq!(request_count.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn mcp_offers_newest_legacy_version_for_unknown_initialize_version() {
+    let temp = TempDir::new().unwrap();
+    let responses = mcp_exchange(local_command(&temp), &[mcp_initialize("1999-01-01")]);
+    assert_eq!(responses[0]["result"]["protocolVersion"], "2025-11-25");
+}
+
+#[test]
+fn mcp_checks_versions_named_after_initialize() {
+    let temp = TempDir::new().unwrap();
+    let mut unsupported = mcp_meta();
+    unsupported["io.modelcontextprotocol/protocolVersion"] = "2025-11-25".into();
+    let list = |id: u64, meta: serde_json::Value| {
+        serde_json::json!({
+            "jsonrpc": "2.0", "id": id, "method": "tools/list", "params": {"_meta": meta}
+        })
+    };
+    let responses = mcp_exchange(
+        local_command(&temp),
+        &[
+            mcp_initialize("2025-11-25"),
+            list(2, mcp_meta()),
+            list(3, unsupported),
+        ],
+    );
+    assert_eq!(responses[1]["result"]["resultType"], "complete");
+    assert_eq!(responses[2]["error"]["code"], -32022);
 }
 
 #[test]

@@ -37,6 +37,9 @@ use std::io::{self, BufRead, IsTerminal, Read, Write};
 use std::process::{Command as ProcessCommand, exit};
 
 const MCP_PROTOCOL_VERSION: &str = "2026-07-28";
+// Revisions that open with an `initialize` handshake, newest first. Many clients still use them.
+const MCP_LEGACY_PROTOCOL_VERSIONS: [&str; 4] =
+    ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_PROTOCOL_VERSION_META: &str = "io.modelcontextprotocol/protocolVersion";
 const MCP_CLIENT_CAPABILITIES_META: &str = "io.modelcontextprotocol/clientCapabilities";
 const MCP_SERVER_INFO_META: &str = "io.modelcontextprotocol/serverInfo";
@@ -542,6 +545,9 @@ fn config_command(config: &ConfigBundle, args: &ConfigArgs) -> AppResult<()> {
 
 fn run_mcp(cli: &Cli, _args: &McpArgs) -> AppResult<()> {
     let stdin = io::stdin();
+    // `initialize` selects the legacy revision for the rest of this process, as the MCP
+    // versioning rules define for stdio.
+    let mut legacy_client = false;
     for line in stdin.lock().lines() {
         let line = line.map_err(|err| {
             AppError::with_detail("E_MCP", "failed to read stdin", err.to_string())
@@ -596,7 +602,7 @@ fn run_mcp(cli: &Cli, _args: &McpArgs) -> AppResult<()> {
         let response = if !mcp_request_id_is_valid(&id) {
             mcp_error(id, -32600, "Invalid Request", None)
         } else {
-            handle_mcp_request(cli, &request, id, method)
+            handle_mcp_request(cli, &request, id, method, &mut legacy_client)
         };
         write_mcp_response(&response)?;
     }
@@ -608,21 +614,21 @@ fn handle_mcp_request(
     request: &serde_json::Value,
     id: serde_json::Value,
     method: &str,
+    legacy_client: &mut bool,
 ) -> serde_json::Value {
     if request.get("jsonrpc").and_then(serde_json::Value::as_str) != Some("2.0") {
         return mcp_error(id, -32600, "Invalid Request", None);
     }
 
     if method == "initialize" {
-        if let Some(version) = request
-            .get("params")
-            .and_then(serde_json::Value::as_object)
-            .and_then(|params| params.get("protocolVersion"))
+        let Some(version) = request
+            .pointer("/params/protocolVersion")
             .and_then(serde_json::Value::as_str)
-        {
-            return mcp_unsupported_version_error(id, version);
-        }
-        return mcp_error(id, -32601, "Method not found: initialize", None);
+        else {
+            return mcp_error(id, -32602, "initialize requires protocolVersion", None);
+        };
+        *legacy_client = true;
+        return mcp_result(id, mcp_initialize_result(version));
     }
     if method == "notifications/initialized" {
         return mcp_error(
@@ -633,12 +639,24 @@ fn handle_mcp_request(
         );
     }
 
-    let version = match mcp_request_version(request) {
-        Ok(version) => version,
-        Err(message) => return mcp_error(id, -32602, message, None),
-    };
-    if version != MCP_PROTOCOL_VERSION {
-        return mcp_unsupported_version_error(id, &version);
+    // A client may use both eras in one process, so a request that names its version is always
+    // checked, even after `initialize`.
+    let names_version = request
+        .pointer("/params/_meta")
+        .and_then(|meta| meta.get(MCP_PROTOCOL_VERSION_META))
+        .is_some();
+    if *legacy_client && !names_version {
+        if method == "ping" {
+            return mcp_result(id, serde_json::json!({}));
+        }
+    } else {
+        let version = match mcp_request_version(request) {
+            Ok(version) => version,
+            Err(message) => return mcp_error(id, -32602, message, None),
+        };
+        if version != MCP_PROTOCOL_VERSION {
+            return mcp_unsupported_version_error(id, &version);
+        }
     }
 
     match method {
@@ -741,6 +759,20 @@ fn mcp_server_meta() -> serde_json::Value {
             "name": "gitquarry",
             "version": env!("CARGO_PKG_VERSION")
         }
+    })
+}
+
+/// Answers the legacy handshake with the requested revision, or the newest legacy one when the
+/// client asks for a revision this server does not know.
+fn mcp_initialize_result(requested: &str) -> serde_json::Value {
+    let version = MCP_LEGACY_PROTOCOL_VERSIONS
+        .into_iter()
+        .find(|version| *version == requested)
+        .unwrap_or(MCP_LEGACY_PROTOCOL_VERSIONS[0]);
+    serde_json::json!({
+        "protocolVersion": version,
+        "capabilities": {"tools": {}},
+        "serverInfo": {"name": "gitquarry", "version": env!("CARGO_PKG_VERSION")}
     })
 }
 
