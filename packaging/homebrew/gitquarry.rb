@@ -1,30 +1,30 @@
 class Gitquarry < Formula
   desc "Terminal CLI for public GitHub repository search with explicit discovery controls"
   homepage "https://github.com/Microck/gitquarry"
-  version "0.2.2"
+  version "0.2.3"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/Microck/gitquarry/releases/download/v0.2.2/gitquarry-v0.2.2-aarch64-apple-darwin.tar.gz"
-      sha256 "742be87af94fa846870c183eef0fbe2e9d56d29341aa74857c63bab8e757dfa2"
+      url "https://github.com/Microck/gitquarry/releases/download/v0.2.3/gitquarry-v0.2.3-aarch64-apple-darwin.tar.gz"
+      sha256 "7214916710a2fb5c9ab420bb6c6ea15d6e5676ffb8be1986ae4e16d46e26214c"
     end
 
     if Hardware::CPU.intel?
-      url "https://github.com/Microck/gitquarry/releases/download/v0.2.2/gitquarry-v0.2.2-x86_64-apple-darwin.tar.gz"
-      sha256 "54a0770c58663f72183db564ff32fc20d9f4104ab57370600be46a546cd68879"
+      url "https://github.com/Microck/gitquarry/releases/download/v0.2.3/gitquarry-v0.2.3-x86_64-apple-darwin.tar.gz"
+      sha256 "abdaec2b841165536baef7eecf541170d77c47e1aaa9cff52d7a058d75a73fc9"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
-      url "https://github.com/Microck/gitquarry/releases/download/v0.2.2/gitquarry-v0.2.2-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "f4f53d4593e59b28bd4cb1f08d6cbd9a3630c8ebb81873c0a512a4436a325457"
+      url "https://github.com/Microck/gitquarry/releases/download/v0.2.3/gitquarry-v0.2.3-aarch64-unknown-linux-gnu.tar.gz"
+      sha256 "5937b5c7cccef434b047f284c0748ffa5bc8b657ecea27351b3a89d4a8c50797"
     end
 
     if Hardware::CPU.intel?
-      url "https://github.com/Microck/gitquarry/releases/download/v0.2.2/gitquarry-v0.2.2-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "b493335b6b7ea89abb6efd02f370766b0478e0c9927c49160e6ce0ed39c02734"
+      url "https://github.com/Microck/gitquarry/releases/download/v0.2.3/gitquarry-v0.2.3-x86_64-unknown-linux-gnu.tar.gz"
+      sha256 "d89b8abd38f0612c5d05307462c5dbb1f3c0e1965bf686a032a8b796c539c1f0"
     end
   end
 
