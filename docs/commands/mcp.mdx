@@ -18,8 +18,8 @@ The server implements MCP `2026-07-28` over stdio:
 - each request includes `_meta.io.modelcontextprotocol/protocolVersion` and
   `_meta.io.modelcontextprotocol/clientCapabilities`
 - clients can call `server/discover` to learn the supported version and tools
-- the legacy `initialize` and `notifications/initialized` handshake is not
-  supported
+- clients that open with the older `initialize` handshake are served too, from
+  `2024-11-05` to `2025-11-25`; their requests need no version metadata
 - `tools/list` and successful tool calls return `resultType: "complete"`
 
 Tool execution failures are returned as MCP tool results with `isError: true`.
