@@ -6,6 +6,8 @@ The format is intentionally simple and does not depend on a release tool.
 
 ## Unreleased
 
+## [0.2.3]
+
 - Fix `gitquarry mcp` failing to connect in MCP clients that still open with the older `initialize` handshake. It now accepts versions `2024-11-05` to `2025-11-25` as well as `2026-07-28`.
 
 ## [0.2.2]
